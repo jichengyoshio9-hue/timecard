@@ -325,6 +325,103 @@
       color: var(--ink);
     }
 
+    .extra-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(76px, 0.75fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .type-switch {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      min-height: var(--tap);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f4f8fa;
+    }
+
+    .type-btn {
+      min-height: var(--tap);
+      border-radius: 0;
+      background: transparent;
+      color: var(--accent-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 2px;
+      box-shadow: none;
+    }
+
+    .type-btn + .type-btn {
+      border-left: 1px solid var(--line);
+    }
+
+    .type-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .extra-amount {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 10px 8px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .extra-amount:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26, 107, 122, 0.15);
+    }
+
+    .btn-add-extra {
+      min-height: var(--tap);
+      padding: 0 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .extra-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 8px 8px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .extra-item-text {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    @media (max-width: 420px) {
+      .extra-entry {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .type-switch {
+        grid-column: 1 / -1;
+      }
+
+      .type-btn {
+        font-size: 0.92rem;
+      }
+    }
+
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -541,6 +638,22 @@
       font-size: 0.95rem;
     }
 
+    .record-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: #edf3f6;
+      color: var(--accent-dark);
+      border: 1.5px solid var(--line);
+      min-height: 40px;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
     .empty {
       text-align: center;
       color: var(--muted);
@@ -681,44 +794,24 @@
       </div>
 
       <div class="sales-block" id="salesBlock">
-        <div class="block-title">売上項目（ドリンク・フード）</div>
+        <div class="block-title">追加売上・手当</div>
 
-        <div class="field">
-          <label for="saleCategory">項目</label>
-          <select id="saleCategory">
-            <option value="フード">フード</option>
-            <option value="ソフトドリンク">ソフトドリンク</option>
-            <option value="アルコール">アルコール</option>
-            <option value="ボトル">ボトル</option>
-            <option value="シャンパン">シャンパン</option>
-            <option value="任意">任意</option>
-          </select>
-        </div>
-
-        <div class="field" id="customSaleNameWrap" hidden>
-          <label for="customSaleName">任意の名称</label>
-          <input type="text" id="customSaleName" placeholder="例：お客様からの祝儀" maxlength="40" />
-        </div>
-
-        <div class="sales-add-row">
-          <div class="field">
-            <label for="saleAmount">金額（円）</label>
-            <div class="stepper">
-              <input type="number" id="saleAmount" inputmode="numeric" min="0" step="1" value="0" placeholder="0" />
-              <div class="stepper-btns">
-                <button type="button" id="saleAmountUp" aria-label="1増やす">▲</button>
-                <button type="button" id="saleAmountDown" aria-label="1減らす">▼</button>
-              </div>
-            </div>
+        <div class="extra-entry">
+          <div class="type-switch" id="extraTypeSwitch" role="radiogroup" aria-label="種別">
+            <button type="button" class="type-btn is-active" data-extra-type="ドリンク" aria-pressed="true">ドリンク</button>
+            <button type="button" class="type-btn" data-extra-type="ボトル" aria-pressed="false">ボトル</button>
+            <button type="button" class="type-btn" data-extra-type="その他" aria-pressed="false">その他</button>
           </div>
-          <button type="button" class="btn-add-sale" id="btnAddSale">追加</button>
+          <input class="extra-amount" id="extraAmount" type="text" inputmode="numeric" placeholder="金額" aria-label="金額（円）" autocomplete="off" />
+          <button type="button" class="btn-add-extra" id="btnAddExtra">追加</button>
         </div>
 
-        <div class="sales-list" id="salesList"></div>
-        <div class="sales-total" id="salesTotalPreview">
-          <span>合計売上 <strong id="salesSumText">0</strong> 円</span>
-          <span>バック見込み <strong id="salesBackText">0</strong> 円</span>
+        <div class="sales-list" id="extraList"></div>
+        <div class="sales-total" id="extraTotalPreview">
+          <span>追加合計 <strong id="extraSumText">0</strong> 円</span>
+          <span>この日の給与 <strong id="extraPayText">0</strong> 円</span>
         </div>
+        <p class="hint">種別を選んで金額を追加すると、その日の給与にそのまま加算されます。</p>
       </div>
 
       <button type="button" class="btn-primary" id="btnSave">記録・計算する</button>
@@ -727,7 +820,7 @@
     <section class="card" aria-labelledby="lastResultHeading">
       <h2 id="lastResultHeading">今回の計算結果</h2>
       <div id="lastResultBox">
-        <div class="empty">まだ計算していません。「記録・計算する」を押すとここに表示されます。</div>
+        <div class="empty">出勤・退勤を押すと、その時刻がすぐに記録されます。</div>
       </div>
     </section>
 
@@ -758,7 +851,7 @@
     </section>
 
     <details class="settings">
-      <summary>設定（時給・切替・歩合など）</summary>
+      <summary>設定（時給・切替時刻など）</summary>
       <div class="settings-body">
         <div class="field">
           <label for="rateBefore">切替前の時給（円）</label>
@@ -772,10 +865,6 @@
           <label for="switchTime">切替時刻（時：分）</label>
           <input type="time" id="switchTime" />
           <p class="hint">HH:MM で設定できます（初期値 22:00／例: 22:30）</p>
-        </div>
-        <div class="field">
-          <label for="drinkRate">売上バック率（%）</label>
-          <input type="number" id="drinkRate" inputmode="decimal" min="0" max="100" step="0.1" />
         </div>
         <div class="field">
           <label for="mailTo">メール宛先（任意）</label>
@@ -796,14 +885,14 @@
   <script>
     /* =========================================================
        タイムカード設定定数（ここを書き換えると初期値・丸め規則が変わる）
-       画面の「設定」からも時給・切替・歩合・宛先は変更・保存できます
+       画面の「設定」からも時給・切替・宛先は変更・保存できます
        ========================================================= */
     const DEFAULT_CONFIG = {
       rateBefore: 1500,   // 切替時刻より前の時給（円）
       rateAfter: 1875,    // 切替時刻以降の時給（円）
       switchHour: 22,     // 切替時刻（時） lateStartHour 相当
       switchMinute: 0,   // 切替時刻（分） HH:MM 対応
-      drinkRatePercent: 25, // 売上（ドリンク・フード）に対するバック率（%）
+      drinkRatePercent: 25, // 旧データ互換用。画面にも新規計算にも使わない
       mailTo: ""
     };
 
@@ -920,7 +1009,6 @@
       document.getElementById("rateBefore").value = config.rateBefore;
       document.getElementById("rateAfter").value = config.rateAfter;
       document.getElementById("switchTime").value = formatSwitchTime(config);
-      document.getElementById("drinkRate").value = config.drinkRatePercent;
       document.getElementById("mailTo").value = config.mailTo || "";
     }
 
@@ -930,7 +1018,6 @@
         <div class="rate-line"><span>${sw} 前の時給</span><strong>${formatYen(config.rateBefore)} 円</strong></div>
         <div class="rate-line"><span>${sw} 以降の時給</span><strong>${formatYen(config.rateAfter)} 円</strong></div>
         <div class="rate-line"><span>切替時刻</span><strong>${sw}</strong></div>
-        <div class="rate-line"><span>売上バック率</span><strong>${config.drinkRatePercent}%</strong></div>
         <div class="rate-line"><span>端数処理</span><strong>${ROUND_UNIT_MINUTES}分単位（${ROUND_DOWN_MAX}分以下切捨て）</strong></div>
       `;
     }
@@ -1028,11 +1115,6 @@
       return calcShiftPay(dateISO, clockInStr, clockOutStr, cfg);
     }
 
-    function calcDrinkBack(sales, percent) {
-      const s = Math.max(0, Math.floor(Number(sales) || 0));
-      return Math.floor(s * (percent / 100));
-    }
-
     /* ---------- レコード ---------- */
     function loadRecords() {
       try {
@@ -1050,11 +1132,21 @@
     }
 
     let records = loadRecords();
-    let lastResultRecord = null; // 直近で「記録・計算する」した1件（表示用・計算ロジック非依存）
-    let draftSalesItems = []; // 記録前の売上行（複数追加・合算用）
+    let draftSalesItems = [];
+    let editingId = null;
+    let editingLocked = false;
+    let selectedExtraType = "ドリンク";
 
     function uid() {
       return `r_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function sumSalesAmounts(items) {
@@ -1063,183 +1155,366 @@
 
     function formatSalesItemsText(items, fallbackTotal) {
       if (items && items.length) {
-        return items.map((it) => `${it.label} ${formatYen(it.amount)}円`).join("、");
+        return items.map((it) => `${it.label} +${formatYen(it.amount)}円`).join("、");
       }
-      if (fallbackTotal > 0) return `合計 ${formatYen(fallbackTotal)}円`;
+      if (fallbackTotal > 0) return `合計 +${formatYen(fallbackTotal)}円`;
       return "なし";
     }
 
-    function updateSalesPreview() {
-      const sum = sumSalesAmounts(draftSalesItems);
-      const back = calcDrinkBack(sum, config.drinkRatePercent);
-      document.getElementById("salesSumText").textContent = formatYen(sum);
-      document.getElementById("salesBackText").textContent = formatYen(back);
+    function salesSignature(items) {
+      return (items || [])
+        .map((it) => `${it.id || ""}|${it.category || ""}|${it.label || ""}|${Math.floor(Number(it.amount) || 0)}`)
+        .join("||");
     }
 
-    function renderDraftSalesList() {
-      const box = document.getElementById("salesList");
+    function isLegacyBackRecord(record) {
+      if (!record) return false;
+      const rate = Number(record.drinkRatePercent);
+      const back = Math.floor(Number(record.drinkBack) || 0);
+      const sales = Math.floor(Number(record.drinkSales) || 0);
+      if (rate === 100) return false;
+      return back !== sales;
+    }
+
+    function resolveExtraPay(existing, salesItems, extraTotal) {
+      if (
+        existing &&
+        isLegacyBackRecord(existing) &&
+        salesSignature(existing.salesItems) === salesSignature(salesItems)
+      ) {
+        return {
+          drinkSales: Math.floor(Number(existing.drinkSales) || 0),
+          drinkBack: Math.floor(Number(existing.drinkBack) || 0),
+          drinkRatePercent: Number(existing.drinkRatePercent) || 0
+        };
+      }
+      return {
+        drinkSales: extraTotal,
+        drinkBack: extraTotal,
+        drinkRatePercent: 100
+      };
+    }
+
+    function isHm(value) {
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
+    }
+
+    function recordTimeLabel(record) {
+      if (record.clockIn && record.clockOut) {
+        return `${record.clockIn}〜${formatClockOutLabel(record)}`;
+      }
+      if (record.clockIn) return `${record.clockIn}〜未退勤`;
+      if (record.clockOut) return `未出勤〜${record.clockOut}`;
+      return "時刻未入力";
+    }
+
+    function currentFormSnapshot() {
+      const date = document.getElementById("workDate").value;
+      const clockIn = document.getElementById("clockIn").value;
+      const clockOut = document.getElementById("clockOut").value;
+      const salesItems = draftSalesItems.map((it) => ({
+        id: it.id,
+        category: it.category,
+        label: it.label,
+        amount: Math.max(0, Math.floor(Number(it.amount) || 0))
+      }));
+      const extraTotal = sumSalesAmounts(salesItems);
+      const existing = editingId ? records.find((r) => r.id === editingId) : null;
+      const timeChanged = !existing
+        || existing.date !== date
+        || (existing.clockIn || "") !== (clockIn || "")
+        || (existing.clockOut || "") !== (clockOut || "");
+      const rates = (!existing || timeChanged)
+        ? {
+          rateBefore: config.rateBefore,
+          rateAfter: config.rateAfter,
+          switchHour: config.switchHour,
+          switchMinute: config.switchMinute || 0
+        }
+        : {
+          rateBefore: existing.rateBefore,
+          rateAfter: existing.rateAfter,
+          switchHour: existing.switchHour,
+          switchMinute: existing.switchMinute || 0
+        };
+      let work = null;
+      if (date && isHm(clockIn) && isHm(clockOut)) {
+        work = calculateWork(date, clockIn, clockOut, rates);
+      }
+      const pay = resolveExtraPay(existing, salesItems, extraTotal);
+      const wageTotal = work ? work.wageTotal : 0;
+      return {
+        date,
+        clockIn,
+        clockOut,
+        salesItems,
+        extraTotal,
+        rates,
+        work,
+        wageTotal,
+        pay,
+        dayPay: wageTotal + pay.drinkBack
+      };
+    }
+
+    function sortRecords() {
+      records.sort((a, b) => {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return (a.clockIn || "") < (b.clockIn || "") ? 1 : -1;
+      });
+    }
+
+    function renderExtraList() {
+      const box = document.getElementById("extraList");
       if (!draftSalesItems.length) {
-        box.innerHTML = `<div class="empty" style="padding:8px 4px;">売上項目はまだありません</div>`;
-        updateSalesPreview();
+        box.innerHTML = `<div class="empty" style="padding:8px 4px;">追加はまだありません</div>`;
         return;
       }
       box.innerHTML = draftSalesItems.map((it) => `
-        <div class="sales-item" data-sale-id="${it.id}">
-          <div class="sales-item-label">${it.label}</div>
-          <div class="sales-item-amount">${formatYen(it.amount)} 円</div>
-          <div style="display:flex;gap:4px;align-items:center;">
-            <div class="stepper-mini">
-              <button type="button" data-sale-up="${it.id}" aria-label="1増やす">▲</button>
-              <button type="button" data-sale-down="${it.id}" aria-label="1減らす">▼</button>
-            </div>
-            <button type="button" class="btn-danger" data-sale-delete="${it.id}">削除</button>
-          </div>
+        <div class="extra-item">
+          <div class="extra-item-text">${escapeHtml(it.label)} +${formatYen(it.amount)}円</div>
+          <button type="button" class="btn-danger" data-extra-delete="${escapeHtml(it.id)}">削除</button>
         </div>
       `).join("");
-
-      box.querySelectorAll("[data-sale-up]").forEach((btn) => {
-        btn.addEventListener("click", () => adjustDraftSale(btn.getAttribute("data-sale-up"), 1));
-      });
-      box.querySelectorAll("[data-sale-down]").forEach((btn) => {
-        btn.addEventListener("click", () => adjustDraftSale(btn.getAttribute("data-sale-down"), -1));
-      });
-      box.querySelectorAll("[data-sale-delete]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-sale-delete");
-          draftSalesItems = draftSalesItems.filter((x) => x.id !== id);
-          renderDraftSalesList();
-        });
-      });
-      updateSalesPreview();
     }
 
-    function adjustDraftSale(id, delta) {
-      const item = draftSalesItems.find((x) => x.id === id);
-      if (!item) return;
-      item.amount = Math.max(0, Math.floor(Number(item.amount) || 0) + delta);
-      renderDraftSalesList();
-    }
+    function renderLivePreview() {
+      const snap = currentFormSnapshot();
+      const sumEl = document.getElementById("extraSumText");
+      const payEl = document.getElementById("extraPayText");
+      if (sumEl) sumEl.textContent = formatYen(snap.extraTotal);
+      if (payEl) payEl.textContent = formatYen(snap.dayPay);
 
-    function addDraftSale() {
-      const category = document.getElementById("saleCategory").value;
-      let label = category;
-      if (category === "任意") {
-        const custom = String(document.getElementById("customSaleName").value || "").trim();
-        label = custom || "任意";
+      const box = document.getElementById("lastResultBox");
+      const hasAnything = snap.clockIn || snap.clockOut || snap.extraTotal > 0;
+      if (!hasAnything) {
+        box.innerHTML = `<div class="empty">出勤・退勤を押すと、その時刻がすぐに記録されます。</div>`;
+        return;
       }
-      const amount = Math.max(0, Math.floor(Number(document.getElementById("saleAmount").value) || 0));
+      const outLabel = snap.clockOut
+        ? (snap.work && snap.work.overnight ? `翌${snap.clockOut}` : snap.clockOut)
+        : "--:--";
+      const hours = snap.work ? formatHours(snap.work.hoursTotal) : "—";
+      const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(snap.date || "")
+        ? `${snap.date}（${weekdayJa(snap.date)}）`
+        : "日付未入力";
+      const legacyNote = snap.pay.drinkBack !== snap.extraTotal
+        ? `<div class="last-result-row"><span class="label">給与への加算（記録時）</span><span class="value">${formatYen(snap.pay.drinkBack)}<span class="unit"> 円</span></span></div>`
+        : "";
+      box.innerHTML = `
+        <div class="last-result-meta">${dateLabel} ${snap.clockIn || "--:--"} 〜 ${outLabel}</div>
+        <div class="last-result-grid">
+          <div class="last-result-row">
+            <span class="label">今回の勤務時間</span>
+            <span class="value">${hours}<span class="unit"> h</span></span>
+          </div>
+          <div class="last-result-row">
+            <span class="label">追加合計</span>
+            <span class="value">${formatYen(snap.extraTotal)}<span class="unit"> 円</span></span>
+          </div>
+          ${legacyNote}
+          <div class="last-result-row">
+            <span class="label">今日の日給</span>
+            <span class="value">${formatYen(snap.dayPay)}<span class="unit"> 円</span></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function persistWorkingRecord(options) {
+      const create = !!(options && options.create);
+      const snap = currentFormSnapshot();
+      if (!snap.date) {
+        showToast("日付を入力してください");
+        renderLivePreview();
+        return false;
+      }
+
+      const empty = !snap.clockIn && !snap.clockOut && snap.extraTotal === 0;
+      if (empty) {
+        if (editingId) {
+          records = records.filter((r) => r.id !== editingId);
+          editingId = null;
+          editingLocked = false;
+          sortRecords();
+          saveRecords(records);
+        }
+        renderAll();
+        return true;
+      }
+
+      if (!create && !editingId) {
+        renderLivePreview();
+        return false;
+      }
+
+      const existing = editingId ? records.find((r) => r.id === editingId) : null;
+      const record = {
+        ...(existing || {}),
+        id: existing ? existing.id : uid(),
+        date: snap.date,
+        clockIn: snap.clockIn,
+        clockOut: snap.clockOut,
+        salesItems: snap.salesItems,
+        drinkSales: snap.pay.drinkSales,
+        drinkBack: snap.pay.drinkBack,
+        drinkRatePercent: snap.pay.drinkRatePercent,
+        rateBefore: snap.rates.rateBefore,
+        rateAfter: snap.rates.rateAfter,
+        switchHour: snap.rates.switchHour,
+        switchMinute: snap.rates.switchMinute || 0,
+        beforeRounded: snap.work ? snap.work.beforeRounded : 0,
+        afterRounded: snap.work ? snap.work.afterRounded : 0,
+        hoursBefore: snap.work ? snap.work.hoursBefore : 0,
+        hoursAfter: snap.work ? snap.work.hoursAfter : 0,
+        hoursTotal: snap.work ? snap.work.hoursTotal : 0,
+        wageBefore: snap.work ? snap.work.wageBefore : 0,
+        wageAfter: snap.work ? snap.work.wageAfter : 0,
+        wageTotal: snap.wageTotal,
+        dayPay: snap.dayPay,
+        overnight: snap.work ? snap.work.overnight : false,
+        createdAt: existing && existing.createdAt ? existing.createdAt : new Date().toISOString()
+      };
+
+      if (existing) {
+        const idx = records.findIndex((r) => r.id === existing.id);
+        if (idx >= 0) records[idx] = record;
+      } else {
+        records.push(record);
+      }
+      editingId = record.id;
+      sortRecords();
+      saveRecords(records);
+      renderAll();
+      return true;
+    }
+
+    function setExtraType(type) {
+      selectedExtraType = type;
+      document.querySelectorAll("[data-extra-type]").forEach((btn) => {
+        const on = btn.getAttribute("data-extra-type") === type;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function addDraftExtra() {
+      const raw = String(document.getElementById("extraAmount").value || "").replace(/[^\d]/g, "");
+      const amount = Math.floor(Number(raw) || 0);
       if (amount <= 0) {
         showToast("金額を入力してください");
         return;
       }
       draftSalesItems.push({
         id: uid(),
-        category,
-        label,
+        category: selectedExtraType,
+        label: selectedExtraType,
         amount
       });
-      document.getElementById("saleAmount").value = "0";
-      if (category === "任意") document.getElementById("customSaleName").value = "";
-      renderDraftSalesList();
-      showToast("売上を追加しました");
+      document.getElementById("extraAmount").value = "";
+      renderExtraList();
+      const saved = persistWorkingRecord({ create: true });
+      if (saved) showToast("追加しました");
+      document.getElementById("extraAmount").focus();
+    }
+
+    function removeDraftExtra(id) {
+      draftSalesItems = draftSalesItems.filter((item) => item.id !== id);
+      renderExtraList();
+      const clockIn = document.getElementById("clockIn").value;
+      const clockOut = document.getElementById("clockOut").value;
+      if (editingId || clockIn || clockOut) {
+        persistWorkingRecord({ create: true });
+      } else {
+        renderLivePreview();
+      }
+    }
+
+    function stampClock(kind) {
+      const time = nowTimeValue();
+      if (!document.getElementById("workDate").value) {
+        document.getElementById("workDate").value = todayISO();
+      }
+      const current = editingId ? records.find((r) => r.id === editingId) : null;
+      if (kind === "in" && !editingLocked && current && current.clockIn && current.clockOut) {
+        editingId = null;
+        editingLocked = false;
+        draftSalesItems = [];
+        document.getElementById("clockOut").value = "";
+        renderExtraList();
+      }
+      document.getElementById(kind === "in" ? "clockIn" : "clockOut").value = time;
+      persistWorkingRecord({ create: true });
+      showToast(`${kind === "in" ? "出勤" : "退勤"} ${time} を記録しました`);
+    }
+
+    function loadRecordToForm(id, opts) {
+      const record = records.find((r) => r.id === id);
+      if (!record) return;
+      editingId = id;
+      editingLocked = !(opts && opts.keepUnlocked);
+      document.getElementById("workDate").value = record.date || todayISO();
+      document.getElementById("clockIn").value = record.clockIn || "";
+      document.getElementById("clockOut").value = record.clockOut || "";
+      draftSalesItems = Array.isArray(record.salesItems)
+        ? record.salesItems.map((it) => ({
+          id: it.id || uid(),
+          category: it.category || it.label || "その他",
+          label: it.label || it.category || "その他",
+          amount: Math.max(0, Math.floor(Number(it.amount) || 0))
+        }))
+        : [];
+      renderExtraList();
+      renderLivePreview();
+      if (!(opts && opts.silent)) {
+        showToast("時刻と追加明細を修正できます");
+        document.getElementById("workDate").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function resumeOpenShift() {
+      const today = todayISO();
+      const open = records
+        .filter((r) => r.date === today && r.clockIn && !r.clockOut)
+        .sort((a, b) => ((a.createdAt || "") < (b.createdAt || "") ? 1 : -1))[0];
+      if (!open) return;
+      loadRecordToForm(open.id, { silent: true, keepUnlocked: true });
     }
 
     function addRecord() {
       const date = document.getElementById("workDate").value;
       const clockIn = document.getElementById("clockIn").value;
       const clockOut = document.getElementById("clockOut").value;
-      const salesItems = draftSalesItems.map((it) => ({ ...it }));
-      const drinkSales = sumSalesAmounts(salesItems); // 合計売上（旧 drinkSales 互換）
-
       if (!date) {
         showToast("日付を入力してください");
         return;
       }
-      if (!clockIn || !clockOut) {
+      if (!clockIn && !clockOut && !draftSalesItems.length) {
         showToast("出勤・退勤時刻を入力してください");
         return;
       }
-
-      const work = calculateWork(date, clockIn, clockOut, config);
-      const drinkBack = calcDrinkBack(drinkSales, config.drinkRatePercent);
-      const dayPay = work.wageTotal + drinkBack;
-
-      const record = {
-        id: uid(),
-        date,
-        clockIn,
-        clockOut,
-        salesItems,
-        drinkSales,
-        drinkBack,
-        drinkRatePercent: config.drinkRatePercent,
-        rateBefore: config.rateBefore,
-        rateAfter: config.rateAfter,
-        switchHour: config.switchHour,
-        switchMinute: config.switchMinute || 0,
-        beforeRounded: work.beforeRounded,
-        afterRounded: work.afterRounded,
-        hoursBefore: work.hoursBefore,
-        hoursAfter: work.hoursAfter,
-        hoursTotal: work.hoursTotal,
-        wageBefore: work.wageBefore,
-        wageAfter: work.wageAfter,
-        wageTotal: work.wageTotal,
-        dayPay,
-        overnight: work.overnight,
-        createdAt: new Date().toISOString()
-      };
-
-      records.push(record);
-      lastResultRecord = record;
-      records.sort((a, b) => {
-        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
-        return a.clockIn < b.clockIn ? 1 : -1;
-      });
-      saveRecords(records);
-      draftSalesItems = [];
-      renderDraftSalesList();
-      renderAll();
-
+      if ((clockIn && !isHm(clockIn)) || (clockOut && !isHm(clockOut))) {
+        showToast("時刻は HH:MM で入力してください");
+        return;
+      }
+      persistWorkingRecord({ create: true });
       showToast("記録しました");
     }
 
     function deleteRecord(id) {
       if (!confirm("この記録を削除しますか？")) return;
       records = records.filter((r) => r.id !== id);
-      if (lastResultRecord && lastResultRecord.id === id) {
-        lastResultRecord = null;
+      if (editingId === id) {
+        editingId = null;
+        editingLocked = false;
+        draftSalesItems = [];
+        document.getElementById("clockIn").value = "";
+        document.getElementById("clockOut").value = "";
+        renderExtraList();
       }
       saveRecords(records);
       renderAll();
       showToast("削除しました");
-    }
-
-    /* ---------- 描画 ---------- */
-    function renderLastResult() {
-      const box = document.getElementById("lastResultBox");
-      if (!lastResultRecord) {
-        box.innerHTML = `<div class="empty">まだ計算していません。「記録・計算する」を押すとここに表示されます。</div>`;
-        return;
-      }
-      const r = lastResultRecord;
-      box.innerHTML = `
-        <div class="last-result-meta">${r.date}（${weekdayJa(r.date)}） ${r.clockIn} 〜 ${formatClockOutLabel(r)}</div>
-        <div class="last-result-grid">
-          <div class="last-result-row">
-            <span class="label">今回の勤務時間</span>
-            <span class="value">${formatHours(r.hoursTotal)}<span class="unit"> h</span></span>
-          </div>
-          <div class="last-result-row">
-            <span class="label">売上バック</span>
-            <span class="value">${formatYen(r.drinkBack)}<span class="unit"> 円</span></span>
-          </div>
-          <div class="last-result-row">
-            <span class="label">今日の日給</span>
-            <span class="value">${formatYen(r.dayPay)}<span class="unit"> 円</span></span>
-          </div>
-        </div>
-      `;
     }
 
     function renderSummary() {
@@ -1260,27 +1535,42 @@
         return;
       }
 
-      const swLabel = formatSwitchTime(config);
       box.innerHTML = records.map((r) => {
+        const worked = !!(r.clockIn && r.clockOut);
         const beforeH = formatHours(r.hoursBefore || 0);
         const afterH = formatHours(r.hoursAfter || 0);
         const recSw = `${pad2(r.switchHour)}:${pad2(r.switchMinute || 0)}`;
-        const itemsText = formatSalesItemsText(r.salesItems, r.drinkSales);
+        const itemsHtml = (r.salesItems && r.salesItems.length)
+          ? r.salesItems.map((it) => `${escapeHtml(it.label)} +${formatYen(it.amount)}円`).join("、")
+          : escapeHtml(formatSalesItemsText(null, r.drinkSales));
+        const added = Math.floor(Number(r.drinkBack) || 0);
+        const sales = Math.floor(Number(r.drinkSales) || 0);
+        const extraLine = isLegacyBackRecord(r)
+          ? `追加: ${itemsHtml} / 給与への加算 ${formatYen(added)}円（売上 ${formatYen(sales)}円）`
+          : `追加: ${itemsHtml}`;
+        const workLine = worked
+          ? `実働（丸め後）: <strong>${formatHours(r.hoursTotal)} h</strong>（${recSw}前 ${beforeH}h ／ 以降 ${afterH}h）`
+          : `実働: 出勤と退勤が揃うと計算されます`;
+        const wageLine = worked
+          ? `時給分: ${formatYen(r.wageBefore)} + ${formatYen(r.wageAfter)} = ${formatYen(r.wageTotal)} 円`
+          : `時給分: 退勤後に計算されます`;
         return `
-          <article class="record" data-id="${r.id}">
+          <article class="record" data-id="${escapeHtml(r.id)}">
             <div class="record-top">
               <div>
                 <div class="record-date">${r.date}（${weekdayJa(r.date)}）</div>
-                <div class="record-time">${r.clockIn} 〜 ${formatClockOutLabel(r)}</div>
+                <div class="record-time">${recordTimeLabel(r).replace("〜", " 〜 ")}</div>
               </div>
-              <button type="button" class="btn-danger" data-delete="${r.id}">削除</button>
+              <div class="record-actions">
+                <button type="button" class="btn-edit" data-edit="${escapeHtml(r.id)}">修正</button>
+                <button type="button" class="btn-danger" data-delete="${escapeHtml(r.id)}">削除</button>
+              </div>
             </div>
             <div class="record-details">
-              <div>実働（丸め後）: <strong>${formatHours(r.hoursTotal)} h</strong>
-                （${recSw || swLabel}前 ${beforeH}h ／ 以降 ${afterH}h）</div>
-              <div>時給分: ${formatYen(r.wageBefore)} + ${formatYen(r.wageAfter)} = ${formatYen(r.wageTotal)} 円</div>
-              <div>売上内訳: ${itemsText}</div>
-              <div>売上合計 ${formatYen(r.drinkSales)} 円 → バック ${formatYen(r.drinkBack)} 円（${r.drinkRatePercent}%）</div>
+              <div>${workLine}</div>
+              <div>${wageLine}</div>
+              <div>${extraLine}</div>
+              ${isLegacyBackRecord(r) ? "" : `<div>追加合計 ${formatYen(sales)} 円</div>`}
             </div>
             <div class="record-pay">
               <span>日給合計</span>
@@ -1293,10 +1583,13 @@
       box.querySelectorAll("[data-delete]").forEach((btn) => {
         btn.addEventListener("click", () => deleteRecord(btn.getAttribute("data-delete")));
       });
+      box.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => loadRecordToForm(btn.getAttribute("data-edit")));
+      });
     }
 
     function renderAll() {
-      renderLastResult();
+      renderLivePreview();
       renderRatesDisplay();
       renderSummary();
       renderList();
@@ -1307,18 +1600,26 @@
       const lines = [];
       lines.push("【タイムカード記録】");
       lines.push(`出力日時: ${new Date().toLocaleString("ja-JP")}`);
-      lines.push(`適用単価: ${formatSwitchTime(config)}前 ${config.rateBefore}円 / 以降 ${config.rateAfter}円 / 売上バック ${config.drinkRatePercent}%`);
+      lines.push(`適用単価: ${formatSwitchTime(config)}前 ${config.rateBefore}円 / 以降 ${config.rateAfter}円`);
       lines.push("");
 
       let sumH = 0;
       let sumP = 0;
 
       for (const r of records) {
-        lines.push(`■ ${r.date}（${weekdayJa(r.date)}） ${r.clockIn}〜${formatClockOutLabel(r)}`);
-        lines.push(`  実働: ${formatHours(r.hoursTotal)}h（前${formatHours(r.hoursBefore)}h / 後${formatHours(r.hoursAfter)}h）`);
-        lines.push(`  時給分: ${formatYen(r.wageTotal)}円`);
-        lines.push(`  売上内訳: ${formatSalesItemsText(r.salesItems, r.drinkSales)}`);
-        lines.push(`  売上: 合計${formatYen(r.drinkSales)}→バック${formatYen(r.drinkBack)}円`);
+        lines.push(`■ ${r.date}（${weekdayJa(r.date)}） ${recordTimeLabel(r)}`);
+        if (r.clockIn && r.clockOut) {
+          lines.push(`  実働: ${formatHours(r.hoursTotal)}h（前${formatHours(r.hoursBefore)}h / 後${formatHours(r.hoursAfter)}h）`);
+          lines.push(`  時給分: ${formatYen(r.wageTotal)}円`);
+        } else {
+          lines.push("  実働: 未確定");
+        }
+        lines.push(`  追加: ${formatSalesItemsText(r.salesItems, r.drinkSales)}`);
+        if (isLegacyBackRecord(r)) {
+          lines.push(`  給与への加算: ${formatYen(r.drinkBack)}円（売上合計 ${formatYen(r.drinkSales)}円）`);
+        } else {
+          lines.push(`  追加合計: ${formatYen(r.drinkSales)}円`);
+        }
         lines.push(`  日給: ${formatYen(r.dayPay)}円`);
         lines.push("");
         sumH += r.hoursTotal || 0;
@@ -1338,7 +1639,6 @@
       const subject = encodeURIComponent(`タイムカード記録 ${todayISO()}`);
       const body = encodeURIComponent(buildTextReport());
       const to = encodeURIComponent(config.mailTo || "");
-      // 一部環境の mailto 長文制限対策: 長すぎる場合は警告
       const href = `mailto:${to}?subject=${subject}&body=${body}`;
       if (href.length > 1800) {
         showToast("本文が長いため、CSV出力の併用をおすすめします");
@@ -1355,7 +1655,7 @@
         "日付", "曜日", "出勤", "退勤", "翌日跨ぎ",
         "実働_h", "切替前_h", "切替後_h",
         "時給分_円", "切替前時給分_円", "切替後時給分_円",
-        "売上内訳", "売上合計_円", "売上バック_円", "バック率_pct",
+        "追加内訳", "追加合計_円", "給与加算_円",
         "日給合計_円",
         "適用_切替前時給", "適用_切替後時給", "適用_切替時刻"
       ];
@@ -1374,7 +1674,6 @@
         formatSalesItemsText(r.salesItems, r.drinkSales),
         r.drinkSales,
         r.drinkBack,
-        r.drinkRatePercent,
         r.dayPay,
         r.rateBefore,
         r.rateAfter,
@@ -1382,12 +1681,11 @@
       ]);
 
       const escape = (v) => {
-        const s = String(v);
+        const s = String(v ?? "");
         if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
         return s;
       };
 
-      // Excel で文字化けしにくいよう BOM 付き UTF-8
       const csv = "\uFEFF" + [header, ...rows].map((row) => row.map(escape).join(",")).join("\r\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -1415,37 +1713,51 @@
     function init() {
       document.getElementById("workDate").value = todayISO();
       fillSettingsForm();
-      renderDraftSalesList();
+      setExtraType("ドリンク");
+      resumeOpenShift();
+      renderExtraList();
       renderAll();
       tickClock();
       setInterval(tickClock, 1000);
 
-      document.getElementById("btnClockIn").addEventListener("click", () => {
-        document.getElementById("clockIn").value = nowTimeValue();
-        showToast("出勤時刻をセットしました");
+      document.getElementById("btnClockIn").addEventListener("click", () => stampClock("in"));
+      document.getElementById("btnClockOut").addEventListener("click", () => stampClock("out"));
+
+      document.getElementById("extraTypeSwitch").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-extra-type]");
+        if (!btn) return;
+        setExtraType(btn.getAttribute("data-extra-type"));
       });
 
-      document.getElementById("btnClockOut").addEventListener("click", () => {
-        document.getElementById("clockOut").value = nowTimeValue();
-        showToast("退勤時刻をセットしました");
+      const extraAmount = document.getElementById("extraAmount");
+      extraAmount.addEventListener("input", () => {
+        extraAmount.value = extraAmount.value.replace(/[^\d]/g, "");
+      });
+      extraAmount.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addDraftExtra();
+        }
+      });
+      document.getElementById("btnAddExtra").addEventListener("click", addDraftExtra);
+      document.getElementById("extraList").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-extra-delete]");
+        if (!btn) return;
+        removeDraftExtra(btn.getAttribute("data-extra-delete"));
       });
 
-      const saleCategory = document.getElementById("saleCategory");
-      const customWrap = document.getElementById("customSaleNameWrap");
-      const syncCustomNameVisibility = () => {
-        customWrap.hidden = saleCategory.value !== "任意";
+      const onTimeEdited = () => {
+        const clockIn = document.getElementById("clockIn").value;
+        const clockOut = document.getElementById("clockOut").value;
+        if (editingId || clockIn || clockOut) persistWorkingRecord({ create: true });
+        else renderLivePreview();
       };
-      saleCategory.addEventListener("change", syncCustomNameVisibility);
-      syncCustomNameVisibility();
-
-      const saleAmount = document.getElementById("saleAmount");
-      document.getElementById("saleAmountUp").addEventListener("click", () => {
-        saleAmount.value = String(Math.max(0, Math.floor(Number(saleAmount.value) || 0) + 1));
+      document.getElementById("clockIn").addEventListener("change", onTimeEdited);
+      document.getElementById("clockOut").addEventListener("change", onTimeEdited);
+      document.getElementById("workDate").addEventListener("change", () => {
+        if (editingId) persistWorkingRecord({ create: false });
+        else renderLivePreview();
       });
-      document.getElementById("saleAmountDown").addEventListener("click", () => {
-        saleAmount.value = String(Math.max(0, Math.floor(Number(saleAmount.value) || 0) - 1));
-      });
-      document.getElementById("btnAddSale").addEventListener("click", addDraftSale);
 
       document.getElementById("btnSave").addEventListener("click", addRecord);
       document.getElementById("btnMail").addEventListener("click", sendMail);
@@ -1457,7 +1769,6 @@
         const { switchHour, switchMinute } = parseSwitchTimeValue(
           document.getElementById("switchTime").value
         );
-        const drinkRatePercent = Math.max(0, Math.min(100, Number(document.getElementById("drinkRate").value) || 0));
         const mailTo = String(document.getElementById("mailTo").value || "").trim();
 
         config = {
@@ -1466,14 +1777,12 @@
           rateAfter,
           switchHour,
           switchMinute,
-          drinkRatePercent,
           mailTo
         };
         saveConfig(config);
         fillSettingsForm();
         renderRatesDisplay();
-        updateSalesPreview();
-        renderList();
+        renderLivePreview();
         showToast("設定を保存しました");
       });
     }
