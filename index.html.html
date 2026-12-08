@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a3a4a" />
+  <title>タイムカード＆給与計算</title>
+  <style>
+    :root {
+      --bg: #e8eef2;
+      --bg-grad: linear-gradient(165deg, #d5e4ec 0%, #e8eef2 40%, #f0ebe3 100%);
+      --surface: #ffffff;
+      --ink: #1a2b36;
+      --muted: #5a6f7c;
+      --line: #c5d4de;
+      --accent: #1a6b7a;
+      --accent-dark: #0f4d58;
+      --clock-in: #2d7a4f;
+      --clock-out: #b85c38;
+      --danger: #b33a3a;
+      --warn-bg: #fff6e8;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(26, 43, 54, 0.08);
+      --max: 480px;
+      --tap: 52px;
+      --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", Meiryo, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--bg-grad);
+      min-height: 100dvh;
+      line-height: 1.5;
+      padding: 16px 14px 40px;
+    }
+
+    .wrap {
+      width: min(100%, var(--max));
+      margin: 0 auto;
+    }
+
+    header.app-header {
+      text-align: center;
+      padding: 8px 0 20px;
+    }
+
+    header.app-header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--accent-dark);
+    }
+
+    header.app-header .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .clock-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px 16px;
+      text-align: center;
+      margin-bottom: 14px;
+      border: 1px solid var(--line);
+    }
+
+    .clock-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .clock-time {
+      font-size: clamp(2.4rem, 10vw, 3rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.06em;
+      color: var(--accent-dark);
+      margin-top: 2px;
+    }
+
+    .clock-date {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field input[type="date"],
+    .field input[type="time"],
+    .field input[type="number"],
+    .field input[type="text"],
+    .field input[type="email"],
+    .field select {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: #fafcfd;
+      color: var(--ink);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field select {
+      background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+        linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 18px) calc(50% - 3px), calc(100% - 12px) calc(50% - 3px);
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 36px;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: #fff;
+      box-shadow: 0 0 0 3px rgba(26, 107, 122, 0.15);
+    }
+
+    /* 売上項目 */
+    .sales-block {
+      margin-bottom: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fafcfd;
+    }
+
+    .sales-block > .block-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .sales-add-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 8px;
+    }
+
+    .sales-add-row .field { margin-bottom: 0; }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: 1fr 36px;
+      gap: 0;
+      align-items: stretch;
+    }
+
+    .stepper input[type="number"] {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 10px 12px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      border: 1.5px solid var(--line);
+      border-radius: 10px 0 0 10px;
+      background: #fff;
+      color: var(--ink);
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .stepper input[type="number"]::-webkit-outer-spin-button,
+    .stepper input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .stepper-btns {
+      display: flex;
+      flex-direction: column;
+      border: 1.5px solid var(--line);
+      border-left: none;
+      border-radius: 0 10px 10px 0;
+      overflow: hidden;
+      background: #edf3f6;
+    }
+
+    .stepper-btns button {
+      flex: 1;
+      min-height: 0;
+      height: 26px;
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+      font-size: 0.65rem;
+      line-height: 1;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: transparent;
+    }
+
+    .stepper-btns button + button {
+      border-top: 1px solid var(--line);
+    }
+
+    .btn-add-sale {
+      min-height: var(--tap);
+      padding: 0 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .sales-list {
+      display: grid;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .sales-item {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      align-items: center;
+      padding: 8px 8px 8px 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 0.88rem;
+    }
+
+    .sales-item .sales-item-label {
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    .sales-item .sales-item-amount {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--accent-dark);
+      white-space: nowrap;
+    }
+
+    .sales-item .stepper-mini {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #edf3f6;
+    }
+
+    .sales-item .stepper-mini button {
+      min-height: 22px;
+      height: 22px;
+      width: 28px;
+      padding: 0;
+      border-radius: 0;
+      font-size: 0.6rem;
+      color: var(--accent-dark);
+      background: transparent;
+    }
+
+    .sales-item .stepper-mini button + button {
+      border-top: 1px solid var(--line);
+    }
+
+    .sales-item .btn-danger {
+      min-height: 36px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+    }
+
+    .sales-total {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sales-total strong {
+      color: var(--ink);
+    }
+
+    .extra-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(76px, 0.75fr) auto;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .type-switch {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      min-height: var(--tap);
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f4f8fa;
+    }
+
+    .type-btn {
+      min-height: var(--tap);
+      border-radius: 0;
+      background: transparent;
+      color: var(--accent-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 2px;
+      box-shadow: none;
+    }
+
+    .type-btn + .type-btn {
+      border-left: 1px solid var(--line);
+    }
+
+    .type-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .extra-amount {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 10px 8px;
+      font-size: 1.05rem;
+      font-family: inherit;
+      font-variant-numeric: tabular-nums;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .extra-amount:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(26, 107, 122, 0.15);
+    }
+
+    .btn-add-extra {
+      min-height: var(--tap);
+      padding: 0 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .extra-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 8px 8px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .extra-item-text {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+      word-break: break-all;
+    }
+
+    @media (max-width: 420px) {
+      .extra-entry {
+        grid-template-columns: minmax(0, 1fr) auto;
+      }
+
+      .type-switch {
+        grid-column: 1 / -1;
+      }
+
+      .type-btn {
+        font-size: 0.92rem;
+      }
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      min-height: var(--tap);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: transform 0.08s ease, filter 0.15s ease, opacity 0.15s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-in {
+      background: var(--clock-in);
+      color: #fff;
+    }
+
+    .btn-out {
+      background: var(--clock-out);
+      color: #fff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover { filter: brightness(1.05); }
+
+    .btn-secondary {
+      background: #edf3f6;
+      color: var(--accent-dark);
+      border: 1.5px solid var(--line);
+      font-size: 0.92rem;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1.5px solid #e8b4b4;
+      min-height: 40px;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    .btn-danger:hover { background: #fff0f0; }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* 集計 */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-item {
+      background: linear-gradient(145deg, #f4f9fb, #eaf3f6);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 1px solid var(--line);
+    }
+
+    .summary-item .label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .summary-item .value {
+      font-size: clamp(1.35rem, 5.5vw, 1.7rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-dark);
+      margin-top: 2px;
+    }
+
+    .summary-item .unit {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .rates-box {
+      background: var(--warn-bg);
+      border: 1px solid #edd9b8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #5c4a2e;
+    }
+
+    .rates-box strong { color: var(--ink); }
+
+    .rates-box .rate-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+    }
+
+    .last-result-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .last-result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding: 10px 12px;
+      background: linear-gradient(145deg, #f4f9fb, #eaf3f6);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .last-result-row .label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .last-result-row .value {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent-dark);
+    }
+
+    .last-result-row .value .unit {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .last-result-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* 記録一覧 */
+    .record {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fafcfd;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .record-date {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent-dark);
+    }
+
+    .record-time {
+      font-size: 0.9rem;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-details {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: grid;
+      gap: 3px;
+    }
+
+    .record-pay {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-edit {
+      background: #edf3f6;
+      color: var(--accent-dark);
+      border: 1.5px solid var(--line);
+      min-height: 40px;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 10px;
+      font-size: 0.9rem;
+    }
+
+    /* 設定 */
+    details.settings {
+      margin-bottom: 14px;
+    }
+
+    details.settings > summary {
+      list-style: none;
+      cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 14px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--accent-dark);
+      min-height: var(--tap);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    details.settings > summary::-webkit-details-marker { display: none; }
+
+    details.settings > summary::after {
+      content: "▼";
+      font-size: 0.7rem;
+      color: var(--muted);
+      transition: transform 0.2s;
+    }
+
+    details.settings[open] > summary::after {
+      transform: rotate(180deg);
+    }
+
+    details.settings .settings-body {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-top: none;
+      border-radius: 0 0 var(--radius) var(--radius);
+      padding: 14px 16px 16px;
+      margin-top: -6px;
+      box-shadow: var(--shadow);
+    }
+
+    details.settings[open] > summary {
+      border-radius: var(--radius) var(--radius) 0 0;
+      box-shadow: none;
+    }
+
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 100;
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    footer.note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 8px;
+      padding: 0 8px;
+    }
+
+    @media (min-width: 640px) {
+      body { padding: 28px 20px 48px; }
+      header.app-header h1 { font-size: 1.55rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="app-header">
+      <h1>タイムカード＆給与計算</h1>
+      <p class="sub">オフライン完結・自動保存</p>
+    </header>
+
+    <div class="clock-box" aria-live="polite">
+      <div class="clock-label">現在時刻</div>
+      <div class="clock-time" id="liveClock">--:--:--</div>
+      <div class="clock-date" id="liveDate">----/--/-- （-）</div>
+    </div>
+
+    <section class="card" aria-labelledby="inputHeading">
+      <h2 id="inputHeading">打刻・入力</h2>
+
+      <div class="field">
+        <label for="workDate">日付</label>
+        <input type="date" id="workDate" />
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-in" id="btnClockIn">出勤</button>
+        <button type="button" class="btn-out" id="btnClockOut">退勤</button>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="clockIn">出勤時刻</label>
+          <input type="time" id="clockIn" />
+        </div>
+        <div class="field">
+          <label for="clockOut">退勤時刻</label>
+          <input type="time" id="clockOut" />
+        </div>
+      </div>
+
+      <div class="sales-block" id="salesBlock">
+        <div class="block-title">追加売上・手当</div>
+
+        <div class="extra-entry">
+          <div class="type-switch" id="extraTypeSwitch" role="radiogroup" aria-label="種別">
+            <button type="button" class="type-btn is-active" data-extra-type="ドリンク" aria-pressed="true">ドリンク</button>
+            <button type="button" class="type-btn" data-extra-type="ボトル" aria-pressed="false">ボトル</button>
+            <button type="button" class="type-btn" data-extra-type="その他" aria-pressed="false">その他</button>
+          </div>
+          <input class="extra-amount" id="extraAmount" type="text" inputmode="numeric" placeholder="金額" aria-label="金額（円）" autocomplete="off" />
+          <button type="button" class="btn-add-extra" id="btnAddExtra">追加</button>
+        </div>
+
+        <div class="sales-list" id="extraList"></div>
+        <div class="sales-total" id="extraTotalPreview">
+          <span>追加合計 <strong id="extraSumText">0</strong> 円</span>
+          <span>この日の給与 <strong id="extraPayText">0</strong> 円</span>
+        </div>
+        <p class="hint">種別を選んで金額を追加すると、その日の給与にそのまま加算されます。</p>
+      </div>
+
+      <button type="button" class="btn-primary" id="btnSave">記録・計算する</button>
+    </section>
+
+    <section class="card" aria-labelledby="lastResultHeading">
+      <h2 id="lastResultHeading">今回の計算結果</h2>
+      <div id="lastResultBox">
+        <div class="empty">出勤・退勤を押すと、その時刻がすぐに記録されます。</div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="listHeading">
+      <h2 id="listHeading">記録一覧</h2>
+      <div id="recordList"></div>
+      <div class="export-row" style="margin-top: 12px;">
+        <button type="button" class="btn-secondary" id="btnMail">データをメールで送る</button>
+        <button type="button" class="btn-secondary" id="btnCsv">CSV出力</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="summaryHeading">
+      <h2 id="summaryHeading">集計・適用単価</h2>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="label">合計勤務時間</div>
+          <div class="value"><span id="totalHours">0.00</span><span class="unit"> h</span></div>
+        </div>
+        <div class="summary-item">
+          <div class="label">合計給与見込み</div>
+          <div class="value"><span id="totalPay">0</span><span class="unit"> 円</span></div>
+        </div>
+      </div>
+
+      <div class="rates-box" id="ratesDisplay" aria-label="現在の適用単価"></div>
+    </section>
+
+    <details class="settings">
+      <summary>設定（時給・切替時刻など）</summary>
+      <div class="settings-body">
+        <div class="field">
+          <label for="rateBefore">切替前の時給（円）</label>
+          <input type="number" id="rateBefore" inputmode="numeric" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label for="rateAfter">切替後の時給（円）</label>
+          <input type="number" id="rateAfter" inputmode="numeric" min="0" step="1" />
+        </div>
+        <div class="field">
+          <label for="switchTime">切替時刻（時：分）</label>
+          <input type="time" id="switchTime" />
+          <p class="hint">HH:MM で設定できます（初期値 22:00／例: 22:30）</p>
+        </div>
+        <div class="field">
+          <label for="mailTo">メール宛先（任意）</label>
+          <input type="email" id="mailTo" placeholder="example@mail.com" />
+        </div>
+        <button type="button" class="btn-primary" id="btnSaveSettings">設定を保存</button>
+        <p class="hint" style="margin-top:8px;">端数処理: 15分単位／7分以下切捨て・8分以上切上げ（コード内定数で変更可）</p>
+      </div>
+    </details>
+
+    <footer class="note">
+      データはこの端末のブラウザ（localStorage）に保存されます。ブラウザのデータを消去すると消えます。
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    /* =========================================================
+       タイムカード設定定数（ここを書き換えると初期値・丸め規則が変わる）
+       画面の「設定」からも時給・切替・宛先は変更・保存できます
+       ========================================================= */
+    const DEFAULT_CONFIG = {
+      rateBefore: 1500,   // 切替時刻より前の時給（円）
+      rateAfter: 1875,    // 切替時刻以降の時給（円）
+      switchHour: 22,     // 切替時刻（時） lateStartHour 相当
+      switchMinute: 0,   // 切替時刻（分） HH:MM 対応
+      drinkRatePercent: 25, // 旧データ互換用。画面にも新規計算にも使わない
+      mailTo: ""
+    };
+
+    // 互換エイリアス（検索・参照用）
+    // lateStartHour / lateStartMinute → config.switchHour / config.switchMinute
+
+    // 15分単位の端数処理: 端数 ≤ ROUND_DOWN_MAX 分は切捨て、超えたら 15 分に切上げ
+    const ROUND_UNIT_MINUTES = 15;
+    const ROUND_DOWN_MAX = 7; // 7分以下切捨て、8分以上切上げ
+
+    const STORAGE_RECORDS = "timecard_records_v1";
+    const STORAGE_CONFIG = "timecard_config_v1";
+
+    /* ---------- ユーティリティ ---------- */
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function formatYen(n) {
+      return Math.floor(n).toLocaleString("ja-JP");
+    }
+
+    function formatHours(h) {
+      return (Math.round(h * 100) / 100).toFixed(2);
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function nowTimeValue() {
+      const d = new Date();
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function weekdayJa(isoDate) {
+      const days = ["日", "月", "火", "水", "木", "金", "土"];
+      const [y, m, d] = isoDate.split("-").map(Number);
+      return days[new Date(y, m - 1, d).getDay()];
+    }
+
+    /** 勤務日の翌日を M/D（ゼロ埋め）で返す（表示専用） */
+    function nextDayMD(isoDate) {
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + 1);
+      return `${pad2(dt.getMonth() + 1)}/${pad2(dt.getDate())}`;
+    }
+
+    /**
+     * 退勤表示用ラベル（表示専用・計算ロジック非依存）
+     * 翌日跨ぎ: 翌01:00（12/02） / 同日内: 01:00
+     */
+    function formatClockOutLabel(record) {
+      if (!record.overnight) return record.clockOut;
+      return `翌${record.clockOut}（${nextDayMD(record.date)}）`;
+    }
+
+    function parseHM(timeStr) {
+      const [h, m] = timeStr.split(":").map(Number);
+      return { h, m, totalMinutes: h * 60 + m };
+    }
+
+    function minutesToHM(mins) {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}時間${pad2(m)}分`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    /* ---------- 設定の読込・保存 ---------- */
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CONFIG);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfig(cfg) {
+      localStorage.setItem(STORAGE_CONFIG, JSON.stringify(cfg));
+    }
+
+    let config = loadConfig();
+
+    function formatSwitchTime(cfg) {
+      return `${pad2(cfg.switchHour)}:${pad2(cfg.switchMinute || 0)}`;
+    }
+
+    function parseSwitchTimeValue(value) {
+      const raw = String(value || "").trim();
+      const m = raw.match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) {
+        return {
+          switchHour: DEFAULT_CONFIG.switchHour,
+          switchMinute: DEFAULT_CONFIG.switchMinute
+        };
+      }
+      let h = Math.min(23, Math.max(0, Number(m[1])));
+      let min = Math.min(59, Math.max(0, Number(m[2])));
+      if (!Number.isFinite(h)) h = DEFAULT_CONFIG.switchHour;
+      if (!Number.isFinite(min)) min = DEFAULT_CONFIG.switchMinute;
+      return { switchHour: h, switchMinute: min };
+    }
+
+    function fillSettingsForm() {
+      document.getElementById("rateBefore").value = config.rateBefore;
+      document.getElementById("rateAfter").value = config.rateAfter;
+      document.getElementById("switchTime").value = formatSwitchTime(config);
+      document.getElementById("mailTo").value = config.mailTo || "";
+    }
+
+    function renderRatesDisplay() {
+      const sw = formatSwitchTime(config);
+      document.getElementById("ratesDisplay").innerHTML = `
+        <div class="rate-line"><span>${sw} 前の時給</span><strong>${formatYen(config.rateBefore)} 円</strong></div>
+        <div class="rate-line"><span>${sw} 以降の時給</span><strong>${formatYen(config.rateAfter)} 円</strong></div>
+        <div class="rate-line"><span>切替時刻</span><strong>${sw}</strong></div>
+        <div class="rate-line"><span>端数処理</span><strong>${ROUND_UNIT_MINUTES}分単位（${ROUND_DOWN_MAX}分以下切捨て）</strong></div>
+      `;
+    }
+
+    /* ---------- 時間丸め（15分単位） ---------- */
+    /**
+     * 生の分数を 15 分単位に丸める。
+     * 端数 ≤ ROUND_DOWN_MAX → 切捨て / それ超 → 次の 15 分へ切上げ
+     */
+    function roundToQuarterHours(rawMinutes) {
+      if (rawMinutes <= 0) return 0;
+      const unit = ROUND_UNIT_MINUTES;
+      const full = Math.floor(rawMinutes / unit) * unit;
+      const rem = rawMinutes % unit;
+      if (rem === 0) return full;
+      if (rem <= ROUND_DOWN_MAX) return full;
+      return full + unit;
+    }
+
+    /* ---------- 勤務時間の分割計算（翌日跨ぎ対応） ---------- */
+    /**
+     * calcShiftPay: date(ISO) + clockIn/Out (HH:MM) から、切替時刻前後の丸め後分数と給与を算出。
+     * 退勤が出勤より早い場合のみ翌日退勤とみなす（同刻は0時間、退勤の方が遅ければ同日内）。
+     * 実働が24時間以上にならないよう、翌日跨ぎでも区間長は常に 24時間未満。
+     */
+    function calcShiftPay(dateISO, clockInStr, clockOutStr, cfg) {
+      const cin = parseHM(clockInStr);
+      const cout = parseHM(clockOutStr);
+
+      let startMin = cin.totalMinutes;
+      let endMin = cout.totalMinutes;
+      // 退勤が出勤より早い場合のみ翌日跨ぎ（例: 18:00→02:00）。
+      // 02:14→03:14 や 06:00→18:00 のように退勤の方が遅い同日内は +24 しない。
+      // 出勤＝退勤は実働0（24時間扱いにしない）。
+      let overnight = false;
+      if (endMin < startMin) {
+        endMin += 24 * 60;
+        overnight = true;
+      }
+
+      const switchMin = (cfg.switchHour * 60) + (cfg.switchMinute || 0);
+      // 勤務区間内に現れる「切替ポイント」（当日・翌日）
+      const switches = [switchMin, switchMin + 24 * 60];
+
+      let beforeRaw = 0;
+      let afterRaw = 0;
+
+      // 勤務を切替点で分割し、各断片が「前」「後」のどちらかに属するかを判定
+      const points = [startMin, endMin];
+      for (const s of switches) {
+        if (s > startMin && s < endMin) points.push(s);
+      }
+      points.sort((a, b) => a - b);
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i];
+        const b = points[i + 1];
+        const dur = b - a;
+        if (dur <= 0) continue;
+        // 区間の開始時刻（24h内）が切替前か後か
+        const tod = ((a % (24 * 60)) + (24 * 60)) % (24 * 60);
+        if (tod < switchMin) {
+          beforeRaw += dur;
+        } else {
+          afterRaw += dur;
+        }
+      }
+
+      const beforeRounded = roundToQuarterHours(beforeRaw);
+      const afterRounded = roundToQuarterHours(afterRaw);
+      const totalRounded = beforeRounded + afterRounded;
+
+      const wageBefore = Math.floor((beforeRounded / 60) * cfg.rateBefore);
+      const wageAfter = Math.floor((afterRounded / 60) * cfg.rateAfter);
+      const wageTotal = wageBefore + wageAfter;
+
+      return {
+        beforeRaw,
+        afterRaw,
+        beforeRounded,
+        afterRounded,
+        totalRounded,
+        hoursBefore: beforeRounded / 60,
+        hoursAfter: afterRounded / 60,
+        hoursTotal: totalRounded / 60,
+        wageBefore,
+        wageAfter,
+        wageTotal,
+        overnight
+      };
+    }
+
+    // 後方互換エイリアス
+    function calculateWork(dateISO, clockInStr, clockOutStr, cfg) {
+      return calcShiftPay(dateISO, clockInStr, clockOutStr, cfg);
+    }
+
+    /* ---------- レコード ---------- */
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_RECORDS);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords(records) {
+      localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+    }
+
+    let records = loadRecords();
+    let draftSalesItems = [];
+    let editingId = null;
+    let editingLocked = false;
+    let selectedExtraType = "ドリンク";
+
+    function uid() {
+      return `r_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function sumSalesAmounts(items) {
+      return (items || []).reduce((acc, it) => acc + Math.max(0, Math.floor(Number(it.amount) || 0)), 0);
+    }
+
+    function formatSalesItemsText(items, fallbackTotal) {
+      if (items && items.length) {
+        return items.map((it) => `${it.label} +${formatYen(it.amount)}円`).join("、");
+      }
+      if (fallbackTotal > 0) return `合計 +${formatYen(fallbackTotal)}円`;
+      return "なし";
+    }
+
+    function salesSignature(items) {
+      return (items || [])
+        .map((it) => `${it.id || ""}|${it.category || ""}|${it.label || ""}|${Math.floor(Number(it.amount) || 0)}`)
+        .join("||");
+    }
+
+    function isLegacyBackRecord(record) {
+      if (!record) return false;
+      const rate = Number(record.drinkRatePercent);
+      const back = Math.floor(Number(record.drinkBack) || 0);
+      const sales = Math.floor(Number(record.drinkSales) || 0);
+      if (rate === 100) return false;
+      return back !== sales;
+    }
+
+    function resolveExtraPay(existing, salesItems, extraTotal) {
+      if (
+        existing &&
+        isLegacyBackRecord(existing) &&
+        salesSignature(existing.salesItems) === salesSignature(salesItems)
+      ) {
+        return {
+          drinkSales: Math.floor(Number(existing.drinkSales) || 0),
+          drinkBack: Math.floor(Number(existing.drinkBack) || 0),
+          drinkRatePercent: Number(existing.drinkRatePercent) || 0
+        };
+      }
+      return {
+        drinkSales: extraTotal,
+        drinkBack: extraTotal,
+        drinkRatePercent: 100
+      };
+    }
+
+    function isHm(value) {
+      return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
+    }
+
+    function recordTimeLabel(record) {
+      if (record.clockIn && record.clockOut) {
+        return `${record.clockIn}〜${formatClockOutLabel(record)}`;
+      }
+      if (record.clockIn) return `${record.clockIn}〜未退勤`;
+      if (record.clockOut) return `未出勤〜${record.clockOut}`;
+      return "時刻未入力";
+    }
+
+    function currentFormSnapshot() {
+      const date = document.getElementById("workDate").value;
+      const clockIn = document.getElementById("clockIn").value;
+      const clockOut = document.getElementById("clockOut").value;
+      const salesItems = draftSalesItems.map((it) => ({
+        id: it.id,
+        category: it.category,
+        label: it.label,
+        amount: Math.max(0, Math.floor(Number(it.amount) || 0))
+      }));
+      const extraTotal = sumSalesAmounts(salesItems);
+      const existing = editingId ? records.find((r) => r.id === editingId) : null;
+      const timeChanged = !existing
+        || existing.date !== date
+        || (existing.clockIn || "") !== (clockIn || "")
+        || (existing.clockOut || "") !== (clockOut || "");
+      const rates = (!existing || timeChanged)
+        ? {
+          rateBefore: config.rateBefore,
+          rateAfter: config.rateAfter,
+          switchHour: config.switchHour,
+          switchMinute: config.switchMinute || 0
+        }
+        : {
+          rateBefore: existing.rateBefore,
+          rateAfter: existing.rateAfter,
+          switchHour: existing.switchHour,
+          switchMinute: existing.switchMinute || 0
+        };
+      let work = null;
+      if (date && isHm(clockIn) && isHm(clockOut)) {
+        work = calculateWork(date, clockIn, clockOut, rates);
+      }
+      const pay = resolveExtraPay(existing, salesItems, extraTotal);
+      const wageTotal = work ? work.wageTotal : 0;
+      return {
+        date,
+        clockIn,
+        clockOut,
+        salesItems,
+        extraTotal,
+        rates,
+        work,
+        wageTotal,
+        pay,
+        dayPay: wageTotal + pay.drinkBack
+      };
+    }
+
+    function sortRecords() {
+      records.sort((a, b) => {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return (a.clockIn || "") < (b.clockIn || "") ? 1 : -1;
+      });
+    }
+
+    function renderExtraList() {
+      const box = document.getElementById("extraList");
+      if (!draftSalesItems.length) {
+        box.innerHTML = `<div class="empty" style="padding:8px 4px;">追加はまだありません</div>`;
+        return;
+      }
+      box.innerHTML = draftSalesItems.map((it) => `
+        <div class="extra-item">
+          <div class="extra-item-text">${escapeHtml(it.label)} +${formatYen(it.amount)}円</div>
+          <button type="button" class="btn-danger" data-extra-delete="${escapeHtml(it.id)}">削除</button>
+        </div>
+      `).join("");
+    }
+
+    function renderLivePreview() {
+      const snap = currentFormSnapshot();
+      const sumEl = document.getElementById("extraSumText");
+      const payEl = document.getElementById("extraPayText");
+      if (sumEl) sumEl.textContent = formatYen(snap.extraTotal);
+      if (payEl) payEl.textContent = formatYen(snap.dayPay);
+
+      const box = document.getElementById("lastResultBox");
+      const hasAnything = snap.clockIn || snap.clockOut || snap.extraTotal > 0;
+      if (!hasAnything) {
+        box.innerHTML = `<div class="empty">出勤・退勤を押すと、その時刻がすぐに記録されます。</div>`;
+        return;
+      }
+      const outLabel = snap.clockOut
+        ? (snap.work && snap.work.overnight ? `翌${snap.clockOut}` : snap.clockOut)
+        : "--:--";
+      const hours = snap.work ? formatHours(snap.work.hoursTotal) : "—";
+      const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(snap.date || "")
+        ? `${snap.date}（${weekdayJa(snap.date)}）`
+        : "日付未入力";
+      const legacyNote = snap.pay.drinkBack !== snap.extraTotal
+        ? `<div class="last-result-row"><span class="label">給与への加算（記録時）</span><span class="value">${formatYen(snap.pay.drinkBack)}<span class="unit"> 円</span></span></div>`
+        : "";
+      box.innerHTML = `
+        <div class="last-result-meta">${dateLabel} ${snap.clockIn || "--:--"} 〜 ${outLabel}</div>
+        <div class="last-result-grid">
+          <div class="last-result-row">
+            <span class="label">今回の勤務時間</span>
+            <span class="value">${hours}<span class="unit"> h</span></span>
+          </div>
+          <div class="last-result-row">
+            <span class="label">追加合計</span>
+            <span class="value">${formatYen(snap.extraTotal)}<span class="unit"> 円</span></span>
+          </div>
+          ${legacyNote}
+          <div class="last-result-row">
+            <span class="label">今日の日給</span>
+            <span class="value">${formatYen(snap.dayPay)}<span class="unit"> 円</span></span>
+          </div>
+        </div>
+      `;
+    }
+
+    function persistWorkingRecord(options) {
+      const create = !!(options && options.create);
+      const snap = currentFormSnapshot();
+      if (!snap.date) {
+        showToast("日付を入力してください");
+        renderLivePreview();
+        return false;
+      }
+
+      const empty = !snap.clockIn && !snap.clockOut && snap.extraTotal === 0;
+      if (empty) {
+        if (editingId) {
+          records = records.filter((r) => r.id !== editingId);
+          editingId = null;
+          editingLocked = false;
+          sortRecords();
+          saveRecords(records);
+        }
+        renderAll();
+        return true;
+      }
+
+      if (!create && !editingId) {
+        renderLivePreview();
+        return false;
+      }
+
+      const existing = editingId ? records.find((r) => r.id === editingId) : null;
+      const record = {
+        ...(existing || {}),
+        id: existing ? existing.id : uid(),
+        date: snap.date,
+        clockIn: snap.clockIn,
+        clockOut: snap.clockOut,
+        salesItems: snap.salesItems,
+        drinkSales: snap.pay.drinkSales,
+        drinkBack: snap.pay.drinkBack,
+        drinkRatePercent: snap.pay.drinkRatePercent,
+        rateBefore: snap.rates.rateBefore,
+        rateAfter: snap.rates.rateAfter,
+        switchHour: snap.rates.switchHour,
+        switchMinute: snap.rates.switchMinute || 0,
+        beforeRounded: snap.work ? snap.work.beforeRounded : 0,
+        afterRounded: snap.work ? snap.work.afterRounded : 0,
+        hoursBefore: snap.work ? snap.work.hoursBefore : 0,
+        hoursAfter: snap.work ? snap.work.hoursAfter : 0,
+        hoursTotal: snap.work ? snap.work.hoursTotal : 0,
+        wageBefore: snap.work ? snap.work.wageBefore : 0,
+        wageAfter: snap.work ? snap.work.wageAfter : 0,
+        wageTotal: snap.wageTotal,
+        dayPay: snap.dayPay,
+        overnight: snap.work ? snap.work.overnight : false,
+        createdAt: existing && existing.createdAt ? existing.createdAt : new Date().toISOString()
+      };
+
+      if (existing) {
+        const idx = records.findIndex((r) => r.id === existing.id);
+        if (idx >= 0) records[idx] = record;
+      } else {
+        records.push(record);
+      }
+      editingId = record.id;
+      sortRecords();
+      saveRecords(records);
+      renderAll();
+      return true;
+    }
+
+    function setExtraType(type) {
+      selectedExtraType = type;
+      document.querySelectorAll("[data-extra-type]").forEach((btn) => {
+        const on = btn.getAttribute("data-extra-type") === type;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function addDraftExtra() {
+      const raw = String(document.getElementById("extraAmount").value || "").replace(/[^\d]/g, "");
+      const amount = Math.floor(Number(raw) || 0);
+      if (amount <= 0) {
+        showToast("金額を入力してください");
+        return;
+      }
+      draftSalesItems.push({
+        id: uid(),
+        category: selectedExtraType,
+        label: selectedExtraType,
+        amount
+      });
+      document.getElementById("extraAmount").value = "";
+      renderExtraList();
+      const saved = persistWorkingRecord({ create: true });
+      if (saved) showToast("追加しました");
+      document.getElementById("extraAmount").focus();
+    }
+
+    function removeDraftExtra(id) {
+      draftSalesItems = draftSalesItems.filter((item) => item.id !== id);
+      renderExtraList();
+      const clockIn = document.getElementById("clockIn").value;
+      const clockOut = document.getElementById("clockOut").value;
+      if (editingId || clockIn || clockOut) {
+        persistWorkingRecord({ create: true });
+      } else {
+        renderLivePreview();
+      }
+    }
+
+    function stampClock(kind) {
+      const time = nowTimeValue();
+      if (!document.getElementById("workDate").value) {
+        document.getElementById("workDate").value = todayISO();
+      }
+      const current = editingId ? records.find((r) => r.id === editingId) : null;
+      if (kind === "in" && !editingLocked && current && current.clockIn && current.clockOut) {
+        editingId = null;
+        editingLocked = false;
+        draftSalesItems = [];
+        document.getElementById("clockOut").value = "";
+        renderExtraList();
+      }
+      document.getElementById(kind === "in" ? "clockIn" : "clockOut").value = time;
+      persistWorkingRecord({ create: true });
+      showToast(`${kind === "in" ? "出勤" : "退勤"} ${time} を記録しました`);
+    }
+
+    function loadRecordToForm(id, opts) {
+      const record = records.find((r) => r.id === id);
+      if (!record) return;
+      editingId = id;
+      editingLocked = !(opts && opts.keepUnlocked);
+      document.getElementById("workDate").value = record.date || todayISO();
+      document.getElementById("clockIn").value = record.clockIn || "";
+      document.getElementById("clockOut").value = record.clockOut || "";
+      draftSalesItems = Array.isArray(record.salesItems)
+        ? record.salesItems.map((it) => ({
+          id: it.id || uid(),
+          category: it.category || it.label || "その他",
+          label: it.label || it.category || "その他",
+          amount: Math.max(0, Math.floor(Number(it.amount) || 0))
+        }))
+        : [];
+      renderExtraList();
+      renderLivePreview();
+      if (!(opts && opts.silent)) {
+        showToast("時刻と追加明細を修正できます");
+        document.getElementById("workDate").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+
+    function resumeOpenShift() {
+      const today = todayISO();
+      const open = records
+        .filter((r) => r.date === today && r.clockIn && !r.clockOut)
+        .sort((a, b) => ((a.createdAt || "") < (b.createdAt || "") ? 1 : -1))[0];
+      if (!open) return;
+      loadRecordToForm(open.id, { silent: true, keepUnlocked: true });
+    }
+
+    function addRecord() {
+      const date = document.getElementById("workDate").value;
+      const clockIn = document.getElementById("clockIn").value;
+      const clockOut = document.getElementById("clockOut").value;
+      if (!date) {
+        showToast("日付を入力してください");
+        return;
+      }
+      if (!clockIn && !clockOut && !draftSalesItems.length) {
+        showToast("出勤・退勤時刻を入力してください");
+        return;
+      }
+      if ((clockIn && !isHm(clockIn)) || (clockOut && !isHm(clockOut))) {
+        showToast("時刻は HH:MM で入力してください");
+        return;
+      }
+      persistWorkingRecord({ create: true });
+      showToast("記録しました");
+    }
+
+    function deleteRecord(id) {
+      if (!confirm("この記録を削除しますか？")) return;
+      records = records.filter((r) => r.id !== id);
+      if (editingId === id) {
+        editingId = null;
+        editingLocked = false;
+        draftSalesItems = [];
+        document.getElementById("clockIn").value = "";
+        document.getElementById("clockOut").value = "";
+        renderExtraList();
+      }
+      saveRecords(records);
+      renderAll();
+      showToast("削除しました");
+    }
+
+    function renderSummary() {
+      let hours = 0;
+      let pay = 0;
+      for (const r of records) {
+        hours += r.hoursTotal || 0;
+        pay += r.dayPay || 0;
+      }
+      document.getElementById("totalHours").textContent = formatHours(hours);
+      document.getElementById("totalPay").textContent = formatYen(pay);
+    }
+
+    function renderList() {
+      const box = document.getElementById("recordList");
+      if (!records.length) {
+        box.innerHTML = `<div class="empty">まだ記録がありません</div>`;
+        return;
+      }
+
+      box.innerHTML = records.map((r) => {
+        const worked = !!(r.clockIn && r.clockOut);
+        const beforeH = formatHours(r.hoursBefore || 0);
+        const afterH = formatHours(r.hoursAfter || 0);
+        const recSw = `${pad2(r.switchHour)}:${pad2(r.switchMinute || 0)}`;
+        const itemsHtml = (r.salesItems && r.salesItems.length)
+          ? r.salesItems.map((it) => `${escapeHtml(it.label)} +${formatYen(it.amount)}円`).join("、")
+          : escapeHtml(formatSalesItemsText(null, r.drinkSales));
+        const added = Math.floor(Number(r.drinkBack) || 0);
+        const sales = Math.floor(Number(r.drinkSales) || 0);
+        const extraLine = isLegacyBackRecord(r)
+          ? `追加: ${itemsHtml} / 給与への加算 ${formatYen(added)}円（売上 ${formatYen(sales)}円）`
+          : `追加: ${itemsHtml}`;
+        const workLine = worked
+          ? `実働（丸め後）: <strong>${formatHours(r.hoursTotal)} h</strong>（${recSw}前 ${beforeH}h ／ 以降 ${afterH}h）`
+          : `実働: 出勤と退勤が揃うと計算されます`;
+        const wageLine = worked
+          ? `時給分: ${formatYen(r.wageBefore)} + ${formatYen(r.wageAfter)} = ${formatYen(r.wageTotal)} 円`
+          : `時給分: 退勤後に計算されます`;
+        return `
+          <article class="record" data-id="${escapeHtml(r.id)}">
+            <div class="record-top">
+              <div>
+                <div class="record-date">${r.date}（${weekdayJa(r.date)}）</div>
+                <div class="record-time">${recordTimeLabel(r).replace("〜", " 〜 ")}</div>
+              </div>
+              <div class="record-actions">
+                <button type="button" class="btn-edit" data-edit="${escapeHtml(r.id)}">修正</button>
+                <button type="button" class="btn-danger" data-delete="${escapeHtml(r.id)}">削除</button>
+              </div>
+            </div>
+            <div class="record-details">
+              <div>${workLine}</div>
+              <div>${wageLine}</div>
+              <div>${extraLine}</div>
+              ${isLegacyBackRecord(r) ? "" : `<div>追加合計 ${formatYen(sales)} 円</div>`}
+            </div>
+            <div class="record-pay">
+              <span>日給合計</span>
+              <span>${formatYen(r.dayPay)} 円</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      box.querySelectorAll("[data-delete]").forEach((btn) => {
+        btn.addEventListener("click", () => deleteRecord(btn.getAttribute("data-delete")));
+      });
+      box.querySelectorAll("[data-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => loadRecordToForm(btn.getAttribute("data-edit")));
+      });
+    }
+
+    function renderAll() {
+      renderLivePreview();
+      renderRatesDisplay();
+      renderSummary();
+      renderList();
+    }
+
+    /* ---------- エクスポート ---------- */
+    function buildTextReport() {
+      const lines = [];
+      lines.push("【タイムカード記録】");
+      lines.push(`出力日時: ${new Date().toLocaleString("ja-JP")}`);
+      lines.push(`適用単価: ${formatSwitchTime(config)}前 ${config.rateBefore}円 / 以降 ${config.rateAfter}円`);
+      lines.push("");
+
+      let sumH = 0;
+      let sumP = 0;
+
+      for (const r of records) {
+        lines.push(`■ ${r.date}（${weekdayJa(r.date)}） ${recordTimeLabel(r)}`);
+        if (r.clockIn && r.clockOut) {
+          lines.push(`  実働: ${formatHours(r.hoursTotal)}h（前${formatHours(r.hoursBefore)}h / 後${formatHours(r.hoursAfter)}h）`);
+          lines.push(`  時給分: ${formatYen(r.wageTotal)}円`);
+        } else {
+          lines.push("  実働: 未確定");
+        }
+        lines.push(`  追加: ${formatSalesItemsText(r.salesItems, r.drinkSales)}`);
+        if (isLegacyBackRecord(r)) {
+          lines.push(`  給与への加算: ${formatYen(r.drinkBack)}円（売上合計 ${formatYen(r.drinkSales)}円）`);
+        } else {
+          lines.push(`  追加合計: ${formatYen(r.drinkSales)}円`);
+        }
+        lines.push(`  日給: ${formatYen(r.dayPay)}円`);
+        lines.push("");
+        sumH += r.hoursTotal || 0;
+        sumP += r.dayPay || 0;
+      }
+
+      lines.push(`合計勤務時間: ${formatHours(sumH)} h`);
+      lines.push(`合計給与見込み: ${formatYen(sumP)} 円`);
+      return lines.join("\n");
+    }
+
+    function sendMail() {
+      if (!records.length) {
+        showToast("送る記録がありません");
+        return;
+      }
+      const subject = encodeURIComponent(`タイムカード記録 ${todayISO()}`);
+      const body = encodeURIComponent(buildTextReport());
+      const to = encodeURIComponent(config.mailTo || "");
+      const href = `mailto:${to}?subject=${subject}&body=${body}`;
+      if (href.length > 1800) {
+        showToast("本文が長いため、CSV出力の併用をおすすめします");
+      }
+      window.location.href = href;
+    }
+
+    function downloadCsv() {
+      if (!records.length) {
+        showToast("出力する記録がありません");
+        return;
+      }
+      const header = [
+        "日付", "曜日", "出勤", "退勤", "翌日跨ぎ",
+        "実働_h", "切替前_h", "切替後_h",
+        "時給分_円", "切替前時給分_円", "切替後時給分_円",
+        "追加内訳", "追加合計_円", "給与加算_円",
+        "日給合計_円",
+        "適用_切替前時給", "適用_切替後時給", "適用_切替時刻"
+      ];
+      const rows = records.map((r) => [
+        r.date,
+        weekdayJa(r.date),
+        r.clockIn,
+        r.clockOut,
+        r.overnight ? "はい" : "いいえ",
+        formatHours(r.hoursTotal),
+        formatHours(r.hoursBefore),
+        formatHours(r.hoursAfter),
+        r.wageTotal,
+        r.wageBefore,
+        r.wageAfter,
+        formatSalesItemsText(r.salesItems, r.drinkSales),
+        r.drinkSales,
+        r.drinkBack,
+        r.dayPay,
+        r.rateBefore,
+        r.rateAfter,
+        `${pad2(r.switchHour)}:${pad2(r.switchMinute || 0)}`
+      ]);
+
+      const escape = (v) => {
+        const s = String(v ?? "");
+        if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      };
+
+      const csv = "\uFEFF" + [header, ...rows].map((row) => row.map(escape).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `timecard_${todayISO()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("CSVをダウンロードしました");
+    }
+
+    /* ---------- 時計 ---------- */
+    function tickClock() {
+      const now = new Date();
+      document.getElementById("liveClock").textContent =
+        `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      const iso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+      document.getElementById("liveDate").textContent =
+        `${iso.replace(/-/g, "/")}（${weekdayJa(iso)}）`;
+    }
+
+    /* ---------- 初期化 ---------- */
+    function init() {
+      document.getElementById("workDate").value = todayISO();
+      fillSettingsForm();
+      setExtraType("ドリンク");
+      resumeOpenShift();
+      renderExtraList();
+      renderAll();
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      document.getElementById("btnClockIn").addEventListener("click", () => stampClock("in"));
+      document.getElementById("btnClockOut").addEventListener("click", () => stampClock("out"));
+
+      document.getElementById("extraTypeSwitch").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-extra-type]");
+        if (!btn) return;
+        setExtraType(btn.getAttribute("data-extra-type"));
+      });
+
+      const extraAmount = document.getElementById("extraAmount");
+      extraAmount.addEventListener("input", () => {
+        extraAmount.value = extraAmount.value.replace(/[^\d]/g, "");
+      });
+      extraAmount.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addDraftExtra();
+        }
+      });
+      document.getElementById("btnAddExtra").addEventListener("click", addDraftExtra);
+      document.getElementById("extraList").addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-extra-delete]");
+        if (!btn) return;
+        removeDraftExtra(btn.getAttribute("data-extra-delete"));
+      });
+
+      const onTimeEdited = () => {
+        const clockIn = document.getElementById("clockIn").value;
+        const clockOut = document.getElementById("clockOut").value;
+        if (editingId || clockIn || clockOut) persistWorkingRecord({ create: true });
+        else renderLivePreview();
+      };
+      document.getElementById("clockIn").addEventListener("change", onTimeEdited);
+      document.getElementById("clockOut").addEventListener("change", onTimeEdited);
+      document.getElementById("workDate").addEventListener("change", () => {
+        if (editingId) persistWorkingRecord({ create: false });
+        else renderLivePreview();
+      });
+
+      document.getElementById("btnSave").addEventListener("click", addRecord);
+      document.getElementById("btnMail").addEventListener("click", sendMail);
+      document.getElementById("btnCsv").addEventListener("click", downloadCsv);
+
+      document.getElementById("btnSaveSettings").addEventListener("click", () => {
+        const rateBefore = Math.max(0, Number(document.getElementById("rateBefore").value) || 0);
+        const rateAfter = Math.max(0, Number(document.getElementById("rateAfter").value) || 0);
+        const { switchHour, switchMinute } = parseSwitchTimeValue(
+          document.getElementById("switchTime").value
+        );
+        const mailTo = String(document.getElementById("mailTo").value || "").trim();
+
+        config = {
+          ...config,
+          rateBefore,
+          rateAfter,
+          switchHour,
+          switchMinute,
+          mailTo
+        };
+        saveConfig(config);
+        fillSettingsForm();
+        renderRatesDisplay();
+        renderLivePreview();
+        showToast("設定を保存しました");
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
